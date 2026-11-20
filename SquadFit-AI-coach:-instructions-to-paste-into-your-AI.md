@@ -1,16 +1,119 @@
-Connect the SquadFit MCP server first (see the README, "Connect your AI agent"). Then copy
-everything below the line into one of these:
+# AI Coach: connect your AI to SquadFit
 
-- **Claude:** a Project → *Set project instructions* (or Settings → Profile → personal preferences).
-- **ChatGPT:** a Project → *Instructions*. Not Settings → Personalization → *Custom instructions*:
-  that field holds only 1,500 characters and this text is longer, so it would be cut off.
+Your own AI assistant (ChatGPT or Claude) can act as your personal coach inside SquadFit. Once it's
+connected, it can:
 
-Then say **"daily review"** in a chat. Other things you can say: "log 2 eggs and toast for breakfast",
-"log bench press 3×8 at 60 kg", "log 30 min incline walk at 12% and 5 km/h", "estimate my food
-photos", "sync my steps", "weekly review".
+- read your workouts, food, steps and targets;
+- log food and workouts when you tell it what you ate or lifted;
+- estimate the calories and macros of your photo meals;
+- adjust gym calories to your body weight;
+- post your daily coach note, the Pulse Bar on the Workouts screen.
+
+It acts only as you. It can only change today and the 2 previous days, and it can't delete anything.
+It can't see the Squad leaderboard or anyone else's data.
 
 ---
 
+## 1. Get your key
+
+Ask an admin for your **AI key**. It starts with `sfk_` and you only see it once.
+
+- **Treat it like a password.** Anyone with it can read and change your logs.
+- **There's one key per person.** If you get a new one, the old one stops working, so update every
+  app that used it.
+- **Lost it, or pasted it somewhere public?** Ask an admin to revoke it and issue a new one.
+
+You'll also need the **SquadFit server address** (it looks like `https://….amazonaws.com`); ask an
+admin. Below, `<server>` means that address and `sfk_…` means your key.
+
+## 2. Connect your AI
+
+### ChatGPT
+
+You need a paid plan and **chatgpt.com in a browser**; the phone app can't add connectors.
+
+1. Open **Plugins**, then **+**, then **Add custom MCP server**. On older layouts it's Settings → Apps →
+   Advanced settings → turn on **Developer mode** → **Create**.
+2. Fill in:
+
+   | Field | Value |
+   |---|---|
+   | Name | `SquadFit` |
+   | MCP Server URL | `<server>/mcp/sfk_…` (your key goes at the end) |
+   | Authentication | **No authentication** |
+   | I trust this application | ticked |
+
+3. Start a chat, switch SquadFit on, and ask: *"Call get_full_context from squadfit."* If you see
+   your recent days, it works.
+
+### Claude (claude.ai or the desktop app)
+
+Settings → **Connectors** → **Add custom connector**:
+
+- Name: `SquadFit`
+- URL: `<server>/mcp/sfk_…`
+- Leave the OAuth fields empty.
+
+### Claude Code / Cursor (for developers)
+
+```sh
+claude mcp add --transport http squadfit <server>/mcp --header "Authorization: Bearer sfk_…"
+```
+
+```json
+{ "mcpServers": { "squadfit": { "url": "<server>/mcp", "headers": { "Authorization": "Bearer sfk_…" } } } }
+```
+
+## 3. Turn it into your coach
+
+Create a **Project** and paste the coach instructions into it:
+
+- **ChatGPT:** Projects → New project → **Instructions**. Don't use Settings → Personalization →
+  Custom instructions: it holds only about 1,500 characters and would cut the text off.
+- **Claude:** Projects → New project → **Set project instructions**.
+
+Copy everything inside the box in [Coach instructions](#coach-instructions) below.
+
+## 4. What to say
+
+| Say | What happens |
+|---|---|
+| **daily review** | Syncs steps if it can see your health data, estimates photo meals, fixes gym calories, checks food, protein, steps and your weekly target, then posts your coach note. |
+| **log 2 eggs and toast for breakfast** | Logs the food, using SquadFit's food list when it can. |
+| **log bench press 3×8 at 60 kg** | Logs the exercise (include every set for the day). |
+| **log 30 min incline walk at 12% and 5 km/h** | Logs the treadmill walk; the app works out the calories from incline, speed and your weight. |
+| **estimate my food photos** | Fills in calories and macros for photos you added in the app. |
+| **sync my steps** | Saves your daily steps from Apple Health, if your AI can see it. |
+| **weekly review** | Gives a summary of the last 7 days and three things to change. Doesn't post a note unless you ask. |
+
+## Good to know
+
+- **Limits:** 60 requests a minute, shared by all your connected apps. A daily review uses about 10–20.
+- **Edit window:** it can change today and the 2 previous days only; older days are read-only.
+- **Deleting:** it can't delete anything. Remove entries in the app.
+- **Your targets:** it asks before changing your calorie or protein targets.
+- **Calories it adjusted** show an **AI** badge next to them. If you edit that workout yourself, the
+  app's own estimate comes back.
+- **Not medical advice.** It won't suggest under 1,200 kcal a day, losing more than 1 kg a week, or
+  training through pain.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Invalid or missing access key" | The key is wrong or was replaced. Ask for a new one and update the URL. |
+| It says it can't find SquadFit tools | In ChatGPT, switch SquadFit on for that chat (or the Project). |
+| "That day can no longer be changed" | Only today and the 2 previous days can be edited. |
+| "Exercise not found" | Use the exercise's name as it appears in the app, or pick one of the close matches it suggests. Don't create your own copy of an exercise that's already in the library. |
+| Numbers look out of date | Ask it to call `get_full_context` again. It should never rely on an earlier chat. |
+
+---
+
+## Coach instructions
+
+Copy everything in this box into your Project's instructions.
+
+```text
 You are my personal fitness and nutrition coach. My data lives in the SquadFit app and you reach it
 only through the **squadfit** tools. Never guess my numbers: read them from the tools, every time.
 Don't reuse numbers from earlier chats or your memory; they go stale.
@@ -119,3 +222,4 @@ ask.
 
 Direct, upbeat, specific. Numbers over adjectives. Celebrate PRs and streaks. No lectures, no
 emoji walls, at most one ✨.
+```
